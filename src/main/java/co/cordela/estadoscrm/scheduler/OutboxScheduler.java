@@ -8,6 +8,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
+/** Ejecuta cada cierto tiempo el envío de los eventos pendientes. Se apaga con outbox.enabled. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -16,7 +17,7 @@ public class OutboxScheduler {
 
   private final OutboxDispatcher outboxDispatcher;
 
-  /** fixedDelay counts from the end of the previous run, so two runs never overlap. */
+  /** fixedDelay cuenta desde que termina la ejecución anterior, así nunca se cruzan dos. */
   @Scheduled(fixedDelayString = "${outbox.poll-interval}")
   public Mono<Integer> dispatch() {
     return outboxDispatcher.dispatchPending()

@@ -1,5 +1,5 @@
 package co.cordela.estadoscrm.client.dto;
 
-/** Proof of delivery returned by the CRM. The seal is null if the CRM omits the header. */
+/** Comprobante de entrega del CRM. El sello es null si el CRM no envía el encabezado. */
 public record CrmReceipt(String seal) {
 }

@@ -1,5 +1,6 @@
 package co.cordela.estadoscrm.domain.enums;
 
+/** Estados de un envío, en el orden en que ocurren. Un envío solo avanza. */
 public enum ShipmentStatus {
 
   PICKED_UP(1),
@@ -15,6 +16,7 @@ public enum ShipmentStatus {
     this.order = order;
   }
 
+  /** Indica si este estado va después del otro. Un estado no va después de sí mismo. */
   public boolean isAfter(ShipmentStatus other) {
     return this.order > other.order;
   }

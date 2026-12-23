@@ -7,6 +7,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 
+/** Configuración de la conexión con el CRM: su dirección y cuánto esperar una respuesta. */
 @Validated
 @ConfigurationProperties(prefix = "crm")
 public record CrmProperties(

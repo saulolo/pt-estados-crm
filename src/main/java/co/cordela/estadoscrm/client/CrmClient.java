@@ -17,19 +17,26 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeoutException;
 
-/** Sends batches to the CRM. It never retries: the outbox is the only place that decides retries. */
+/** Envía lotes al CRM. Nunca reintenta: solo el outbox decide los reintentos. */
 @Component
 @RequiredArgsConstructor
 public class CrmClient {
 
   static final String SEAL_HEADER = "x-sello-guayacan";
 
-  // Only these codes mean "the data is wrong". A 401 or 429, for example, is not the event's fault.
+  // Solo estos códigos significan "el dato está mal". Un 401 o un 429, por ejemplo, no son culpa del evento.
   private static final Set<Integer> INVALID_DATA_CODES = Set.of(400, 422);
 
   private final WebClient crmWebClient;
   private final CrmProperties properties;
 
+  /**
+   * Envía un lote y espera la respuesta, hasta el tiempo máximo configurado.
+   *
+   * @param updates cambios de estado por entregar, máximo 200
+   * @return el recibo del CRM, o un error: {@link CrmRejectedException} si el dato es inválido,
+   *     {@link CrmUnavailableException} si hay que reintentar la entrega
+   */
   public Mono<CrmReceipt> sendBatch(List<CrmStatusUpdate> updates) {
     return crmWebClient.post()
         .uri("/status-updates")
@@ -42,6 +49,7 @@ public class CrmClient {
             ex -> new CrmUnavailableException("CRM connection failed: " + ex.getMessage(), ex));
   }
 
+  /** Convierte la respuesta HTTP en un recibo, o en el error que indica si se debe reintentar. */
   private Mono<CrmReceipt> toReceipt(ClientResponse response) {
     HttpStatusCode status = response.statusCode();
     if (status.is2xxSuccessful()) {

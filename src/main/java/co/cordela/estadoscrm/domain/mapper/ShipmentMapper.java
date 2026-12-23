@@ -10,9 +10,11 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Convierte entre los modelos, las respuestas de la API y el formato del CRM. */
 @Component
 public class ShipmentMapper {
 
+  /** Arma la respuesta de la API a partir del envío. */
   public StatusChangeResponse toResponse(Shipment shipment) {
     return new StatusChangeResponse(
         shipment.getTrackingNumber(),
@@ -21,6 +23,7 @@ public class ShipmentMapper {
     );
   }
 
+  /** Crea el evento que avisa el estado actual, con un eventId nuevo y listo para enviarse. */
   public OutboxEvent toPendingEvent(Shipment shipment) {
     return OutboxEvent.builder()
         .eventId(UUID.randomUUID())
@@ -33,6 +36,7 @@ public class ShipmentMapper {
         .build();
   }
 
+  /** Convierte un evento guardado al formato que recibe el CRM. */
   public CrmStatusUpdate toCrmUpdate(OutboxEvent event) {
     return new CrmStatusUpdate(
         event.getEventId(),

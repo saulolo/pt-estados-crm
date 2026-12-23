@@ -15,6 +15,7 @@ import org.springframework.data.relational.core.mapping.Table;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Cambio de estado que se debe entregar al CRM, con sus intentos y su último error. */
 @Getter
 @Setter
 @Builder

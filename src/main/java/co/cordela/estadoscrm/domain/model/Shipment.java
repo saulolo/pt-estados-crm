@@ -15,6 +15,10 @@ import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.Instant;
 
+/**
+ * Un envío y su estado actual.
+ * El campo version detecta si dos solicitudes cambian el mismo envío al mismo tiempo.
+ */
 @Getter
 @Setter
 @Builder
@@ -29,7 +33,7 @@ public class Shipment {
   String trackingNumber;
   ShipmentStatus status;
 
-  // Written only by ShipmentRepository.updateCrmSeal, so saving a new status never overwrites it.
+  // Solo lo escribe ShipmentRepository.updateCrmSeal, para que guardar un estado nuevo nunca lo borre.
   @ReadOnlyProperty
   String crmSeal;
 

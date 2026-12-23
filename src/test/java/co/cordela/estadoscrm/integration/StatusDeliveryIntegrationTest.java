@@ -33,8 +33,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 
 /**
- * Runs the real application: HTTP, H2, transactions, WebClient and the simulated CRM.
- * The scheduler is off so each test decides when to send.
+ * Ejecuta la aplicación real: HTTP, H2, transacciones, WebClient y el CRM simulado.
+ * La tarea programada está apagada, así cada prueba decide cuándo enviar.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT,
@@ -110,7 +110,7 @@ class StatusDeliveryIntegrationTest {
     assertEquals(0, dispatch());
     assertTrue(outboxStatuses("COR-002").stream().allMatch(OutboxStatus.PENDING::equals));
 
-    // The slow answer finishes after the client gave up. It is the documented source of duplicates.
+    // La respuesta lenta termina después de que el cliente se rindió. Es el origen documentado de los duplicados.
     Thread.sleep(2_000);
     crmSimulator.clear();
     crmSimulator.changeMode(SimulatorMode.NORMAL);

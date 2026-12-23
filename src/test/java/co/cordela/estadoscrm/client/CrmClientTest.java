@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Uses a real HTTP server instead of mocks, to verify headers, status codes and timeouts. */
+/** Usa un servidor HTTP real en lugar de mocks, para comprobar encabezados, códigos y tiempos de espera. */
 class CrmClientTest {
 
   private static final Duration TIMEOUT = Duration.ofMillis(500);

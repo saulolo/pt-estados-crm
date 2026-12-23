@@ -8,7 +8,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 
-/** The maximum values are the limits of the CRM: 200 records per call and 25 simultaneous calls. */
+/** Los valores máximos son los límites del CRM: 200 registros por llamada y 25 llamadas simultáneas. */
 @Validated
 @ConfigurationProperties(prefix = "outbox")
 public record OutboxProperties(
@@ -18,7 +18,7 @@ public record OutboxProperties(
     @NotNull Duration retryMaxDelay
 ) {
 
-  /** Doubles the delay on each failure, up to the maximum: 5s, 10s, 20s... */
+  /** Duplica la espera en cada fallo, hasta el máximo: 5 s, 10 s, 20 s... */
   public Duration retryDelay(int failures) {
     int doublings = Math.min(Math.max(failures - 1, 0), 20);
     Duration delay = retryBaseDelay.multipliedBy(1L << doublings);

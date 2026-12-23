@@ -23,8 +23,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Fake CRM, only for demos and tests. Like the real one, it does not detect duplicates or check order.
- * Tracking numbers starting with "INVALID" are rejected, to show how bad data is isolated.
+ * CRM simulado, solo para demos y pruebas. Como el real, no detecta duplicados ni revisa el orden.
+ * Rechaza las guías que empiezan por "INVALID", para mostrar cómo se aísla un dato malo.
  */
 @RestController
 @RequestMapping("/simulator/crm")
@@ -44,29 +44,34 @@ public class CrmSimulatorController {
     this.slowLatency = slowLatency;
   }
 
+  /** Recibe un lote y responde después de la demora del modo actual. */
   @PostMapping("/status-updates")
   public Mono<ResponseEntity<Void>> receive(@RequestBody List<CrmStatusUpdate> updates) {
     Duration delay = mode == SimulatorMode.SLOW ? slowLatency : latency;
     return Mono.delay(delay).then(Mono.fromSupplier(() -> answer(updates)));
   }
 
+  /** Cambia el comportamiento del CRM: normal, lento o caído. */
   @PutMapping("/mode/{newMode}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void changeMode(@PathVariable SimulatorMode newMode) {
     mode = newMode;
   }
 
+  /** Muestra todo lo que el CRM aceptó, en orden de llegada. */
   @GetMapping("/received")
   public List<CrmStatusUpdate> received() {
     return List.copyOf(received);
   }
 
+  /** Borra todo lo recibido, para empezar una demo desde cero. */
   @DeleteMapping("/received")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void clear() {
     received.clear();
   }
 
+  /** Acepta el lote con un sello, o falla si el CRM está caído, el lote es muy grande o un dato es inválido. */
   private ResponseEntity<Void> answer(List<CrmStatusUpdate> updates) {
     if (mode == SimulatorMode.DOWN) {
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();

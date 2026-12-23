@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 
+/** Aplica las reglas de los estados y guarda cada cambio junto con su evento pendiente. */
 @Service
 @RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
@@ -21,6 +22,11 @@ public class ShipmentServiceImpl implements ShipmentService {
   private final OutboxEventRepository outboxEventRepository;
   private final ShipmentMapper shipmentMapper;
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Todo ocurre en una transacción: se guardan el estado y su evento, o no se guarda ninguno.
+   */
   @Override
   @Transactional
   public Mono<StatusChangeResponse> changeStatus(String trackingNumber, StatusChangeRequest request) {
@@ -29,6 +35,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         .switchIfEmpty(Mono.defer(() -> createNew(trackingNumber, request)));
   }
 
+  /** Ignora un estado repetido, rechaza uno que retrocede y guarda uno que avanza. */
   private Mono<StatusChangeResponse> updateExisting(Shipment shipment, StatusChangeRequest request) {
     if (shipment.getStatus() == request.status()) {
       return Mono.just(shipmentMapper.toResponse(shipment));
@@ -42,6 +49,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     return saveWithEvent(shipment);
   }
 
+  /** Crea el envío cuando llega su primer estado. */
   private Mono<StatusChangeResponse> createNew(String trackingNumber, StatusChangeRequest request) {
     Shipment shipment = Shipment.builder()
         .trackingNumber(trackingNumber)
@@ -51,6 +59,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     return saveWithEvent(shipment);
   }
 
+  /** Guarda el envío y el evento que avisará el cambio al CRM. */
   private Mono<StatusChangeResponse> saveWithEvent(Shipment shipment) {
     return shipmentRepository.save(shipment)
         .flatMap(saved -> outboxEventRepository.save(shipmentMapper.toPendingEvent(saved))

@@ -8,10 +8,13 @@ import reactor.core.publisher.Mono;
 
 import java.util.Collection;
 
+/** Guarda los envíos y su estado actual. */
 public interface ShipmentRepository extends ReactiveCrudRepository<Shipment, Long> {
 
+  /** Busca un envío por su número de guía. Queda vacío si no existe. */
   Mono<Shipment> findByTrackingNumber(String trackingNumber);
 
+  /** Guarda el sello que devolvió el CRM en todos los envíos de un lote. */
   @Modifying
   @Query("UPDATE shipment SET crm_seal = :seal WHERE tracking_number IN (:trackingNumbers)")
   Mono<Integer> updateCrmSeal(Collection<String> trackingNumbers, String seal);

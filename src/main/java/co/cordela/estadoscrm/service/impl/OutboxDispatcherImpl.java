@@ -22,9 +22,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Sends pending events in rounds. A round takes at most one event per shipment and the next round
- * starts only when the previous one ends, so a shipment never has two events in flight.
- * This requires a single active dispatcher (see README).
+ * Envía los eventos pendientes por rondas. Cada ronda toma máximo un evento por envío, y la siguiente
+ * empieza solo cuando termina la anterior, así un envío nunca tiene dos eventos en camino.
+ * Requiere un solo proceso de envío activo (ver README).
  */
 @Slf4j
 @Service
@@ -41,6 +41,11 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
   private volatile int failedRounds = 0;
   private volatile Instant pausedUntil = Instant.EPOCH;
 
+  /**
+   * {@inheritDoc}
+   *
+   * <p>No hace nada durante una pausa. Si hay atraso, sigue enviando rondas sin esperar la próxima ejecución.
+   */
   @Override
   public Mono<Integer> dispatchPending() {
     return Mono.defer(() -> {
@@ -54,6 +59,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
     });
   }
 
+  /** Lee los eventos listos, los divide en lotes y envía varios lotes al mismo tiempo. */
   private Mono<RoundResult> dispatchRound() {
     int limit = properties.batchSize() * properties.maxConcurrency();
     return Mono.defer(() -> outboxEventRepository.findReadyToSend(Instant.now(), limit).collectList())
@@ -65,6 +71,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
         .doOnNext(this::updatePause);
   }
 
+  /** Envía un lote y decide qué sigue: confirmarlo, aislar el dato inválido o reintentar después. */
   private Mono<BatchResult> sendBatch(List<OutboxEvent> batch) {
     return crmClient.sendBatch(batch.stream().map(shipmentMapper::toCrmUpdate).toList())
         .flatMap(receipt -> confirm(batch, receipt))
@@ -72,6 +79,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
         .onErrorResume(CrmUnavailableException.class, ex -> retryLater(batch, ex));
   }
 
+  /** Marca los eventos como enviados y guarda el sello del CRM, todo en la misma transacción. */
   private Mono<BatchResult> confirm(List<OutboxEvent> batch, CrmReceipt receipt) {
     Mono<Integer> saveSeal = Mono.defer(() -> {
       if (receipt.seal() == null) {
@@ -88,7 +96,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
         .thenReturn(new BatchResult(batch.size(), false));
   }
 
-  /** One invalid record makes the CRM reject the whole batch, so it is split until that record is alone. */
+  /** Un registro inválido hace que el CRM rechace todo el lote, así que se divide hasta dejarlo solo. */
   private Mono<BatchResult> isolateInvalid(List<OutboxEvent> batch, CrmRejectedException ex) {
     if (batch.size() == 1) {
       OutboxEvent event = batch.getFirst();
@@ -102,6 +110,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
         .flatMap(first -> sendBatch(batch.subList(middle, batch.size())).map(first::plus));
   }
 
+  /** Deja el lote pendiente y programa el próximo intento, con más espera después de cada fallo. */
   private Mono<BatchResult> retryLater(List<OutboxEvent> batch, CrmUnavailableException ex) {
     int attempts = batch.stream().mapToInt(OutboxEvent::getAttempts).max().orElse(0) + 1;
     Duration delay = properties.retryDelay(attempts);
@@ -110,7 +119,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
         .thenReturn(new BatchResult(0, true));
   }
 
-  /** If nothing could be delivered, stop calling the CRM for a while so it can recover. */
+  /** Si no se pudo entregar nada, deja de llamar al CRM por un tiempo para que se recupere. */
   private void updatePause(RoundResult round) {
     if (round.sent() > 0) {
       failedRounds = 0;
@@ -120,7 +129,7 @@ public class OutboxDispatcherImpl implements OutboxDispatcher {
     }
   }
 
-  /** A full batch means there is a backlog. Otherwise wait for the next poll, to fill better batches. */
+  /** Un lote lleno indica que hay atraso. Si no, espera la próxima ejecución para armar mejores lotes. */
   private boolean shouldContinue(RoundResult round) {
     return round.found() >= properties.batchSize() && !round.crmUnavailable();
   }

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+/** Entrada HTTP para registrar los cambios de estado de los envíos. */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/shipments")
@@ -22,6 +23,13 @@ public class ShipmentController {
 
   private final ShipmentService shipmentService;
 
+  /**
+   * Registra un cambio de estado y responde 202 sin esperar al CRM.
+   *
+   * @param trackingNumber número de guía del envío
+   * @param request nuevo estado y cuándo ocurrió
+   * @return el estado actual del envío
+   */
   @PostMapping("/{trackingNumber}/status")
   @ResponseStatus(HttpStatus.ACCEPTED)
   public Mono<StatusChangeResponse> changeStatus(

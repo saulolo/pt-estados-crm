@@ -1,6 +1,6 @@
 package co.cordela.estadoscrm.exception;
 
-/** The CRM answered that the data is invalid. Retrying the same data will not help. */
+/** El CRM respondió que el dato es inválido. Reintentar con el mismo dato no sirve. */
 public class CrmRejectedException extends RuntimeException {
 
   public CrmRejectedException(String message) {

@@ -10,12 +10,13 @@ import reactor.core.publisher.Mono;
 import java.time.Instant;
 import java.util.Collection;
 
+/** Guarda los eventos y busca cuáles se pueden enviar. */
 public interface OutboxEventRepository extends ReactiveCrudRepository<OutboxEvent, Long> {
 
   /**
-   * Returns only the oldest pending event of each shipment. The next one is not visible until the
-   * previous one is resolved, so the statuses of a shipment can never be sent out of order.
-   * The ORDER BY matches idx_outbox_pending, so a large backlog is not scanned on every round.
+   * Devuelve solo el evento pendiente más antiguo de cada envío. El siguiente no aparece hasta que
+   * se resuelva el anterior, así los estados de un envío nunca salen en desorden.
+   * El ORDER BY coincide con idx_outbox_pending, para no recorrer todo el atraso en cada ronda.
    */
   @Query("""
       SELECT e.* FROM outbox_event e
@@ -31,14 +32,17 @@ public interface OutboxEventRepository extends ReactiveCrudRepository<OutboxEven
       """)
   Flux<OutboxEvent> findReadyToSend(Instant now, int limit);
 
+  /** Marca los eventos como enviados, para que no vuelvan a salir. */
   @Modifying
   @Query("UPDATE outbox_event SET outbox_status = 'SENT', sent_at = :sentAt, last_error = NULL WHERE id IN (:ids)")
   Mono<Integer> markSent(Collection<Long> ids, Instant sentAt);
 
+  /** Aparta un evento rechazado por el CRM y guarda el motivo, para revisarlo a mano. */
   @Modifying
   @Query("UPDATE outbox_event SET outbox_status = 'FAILED', attempts = attempts + 1, last_error = :error WHERE id = :id")
   Mono<Integer> markFailed(Long id, String error);
 
+  /** Deja los eventos pendientes, suma un intento y define cuándo volver a probar. */
   @Modifying
   @Query("""
       UPDATE outbox_event SET attempts = attempts + 1, next_attempt_at = :nextAttemptAt, last_error = :error
