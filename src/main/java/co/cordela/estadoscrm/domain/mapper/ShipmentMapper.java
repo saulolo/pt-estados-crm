@@ -1,5 +1,6 @@
 package co.cordela.estadoscrm.domain.mapper;
 
+import co.cordela.estadoscrm.client.dto.CrmStatusUpdate;
 import co.cordela.estadoscrm.domain.dto.response.StatusChangeResponse;
 import co.cordela.estadoscrm.domain.enums.OutboxStatus;
 import co.cordela.estadoscrm.domain.model.OutboxEvent;
@@ -30,6 +31,15 @@ public class ShipmentMapper {
         .attempts(0)
         .nextAttemptAt(Instant.now())
         .build();
+  }
+
+  public CrmStatusUpdate toCrmUpdate(OutboxEvent event) {
+    return new CrmStatusUpdate(
+        event.getEventId(),
+        event.getTrackingNumber(),
+        event.getShipmentStatus(),
+        event.getOccurredAt()
+    );
   }
 
 }

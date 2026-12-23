@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.FieldDefaults;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.ReadOnlyProperty;
 import org.springframework.data.annotation.Version;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -27,7 +28,11 @@ public class Shipment {
   Long id;
   String trackingNumber;
   ShipmentStatus status;
+
+  // Written only by ShipmentRepository.updateCrmSeal, so saving a new status never overwrites it.
+  @ReadOnlyProperty
   String crmSeal;
+
   Instant updatedAt;
 
   @Version
