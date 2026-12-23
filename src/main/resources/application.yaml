@@ -22,3 +22,11 @@ crm:
     enabled: true
     latency: 400ms
     slow-latency: 6s
+
+outbox:
+  enabled: true
+  poll-interval: 5s
+  batch-size: 200
+  max-concurrency: 5
+  retry-base-delay: 5s
+  retry-max-delay: 5m

@@ -17,8 +17,12 @@ CREATE TABLE IF NOT EXISTS outbox_event (
     outbox_status   VARCHAR(20)              NOT NULL,
     attempts        INT                      NOT NULL,
     next_attempt_at TIMESTAMP WITH TIME ZONE NOT NULL,
-    sent_at         TIMESTAMP WITH TIME ZONE
+    sent_at         TIMESTAMP WITH TIME ZONE,
+    last_error      VARCHAR(500)
 );
 
 CREATE INDEX IF NOT EXISTS idx_outbox_pending
-    ON outbox_event (outbox_status, next_attempt_at, id);
+    ON outbox_event (outbox_status, id);
+
+CREATE INDEX IF NOT EXISTS idx_outbox_shipment_order
+    ON outbox_event (tracking_number, outbox_status, id);

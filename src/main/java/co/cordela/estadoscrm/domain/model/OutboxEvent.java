@@ -34,4 +34,5 @@ public class OutboxEvent {
   int attempts;
   Instant nextAttemptAt;
   Instant sentAt;
+  String lastError;
 }
