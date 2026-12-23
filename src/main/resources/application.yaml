@@ -14,3 +14,11 @@ management:
     health:
       probes:
         enabled: true
+
+crm:
+  base-url: http://localhost:${server.port}/simulator/crm
+  timeout: 10s
+  simulator:
+    enabled: true
+    latency: 400ms
+    slow-latency: 6s
